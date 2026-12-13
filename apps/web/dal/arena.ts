@@ -15,7 +15,9 @@ export type RunSummary = {
   id: string
   name: string
   mode: "live" | "replay"
-  status: "running" | "done" | "failed"
+  status: "running" | "paused" | "done" | "failed"
+  /** True when a worker answered in the last 30 seconds. */
+  workerAlive: boolean
   createdAt: string
 }
 
@@ -56,6 +58,7 @@ export type RunView = {
     interval: string
     startingCash: number
     feeRate: number
+    ticks: number | null
   }
   price: { seq: number; at: string; price: number }[]
   agents: AgentRow[]
@@ -71,6 +74,9 @@ function summarize(run: typeof arenaRuns.$inferSelect): RunSummary {
     name: run.name,
     mode: run.mode,
     status: run.status,
+    workerAlive:
+      run.heartbeatAt !== null &&
+      Date.now() - run.heartbeatAt.getTime() < 30_000,
     createdAt: run.createdAt.toISOString(),
   }
 }
@@ -144,6 +150,7 @@ export async function getRunView(id: string): Promise<RunView | null> {
       interval: run.interval,
       startingCash: run.startingCash,
       feeRate: run.feeRate,
+      ticks: run.ticks,
     },
     price: ticks.map((tick) => ({
       seq: tick.seq,

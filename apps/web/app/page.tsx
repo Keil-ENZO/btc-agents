@@ -24,15 +24,23 @@ import {
 import { BotIcon } from "lucide-react"
 import Link from "next/link"
 
+import { INTERVALS, listModels } from "@/arena/params"
 import { AutoRefresh } from "@/components/arena/auto-refresh"
 import { agentColor } from "@/components/arena/colors"
 import { Legend, LineChart } from "@/components/arena/line-chart"
+import { NewRunForm } from "@/components/arena/new-run-form"
+import { RunControls } from "@/components/arena/run-controls"
 import { getRunView, getRuns } from "@/dal/arena"
 
 // Reads the database on every request: runs move while the page is open.
 export const dynamic = "force-dynamic"
 
-const STATUS = { running: "Running", done: "Done", failed: "Failed" } as const
+const STATUS = {
+  running: "Running",
+  paused: "Paused",
+  done: "Stopped",
+  failed: "Failed",
+} as const
 
 const usd = (value: number) =>
   value.toLocaleString("en-US", {
@@ -65,7 +73,10 @@ export default async function ArenaPage({
   const { run: requested } = await searchParams
   const runs = await getRuns()
   const selected = typeof requested === "string" ? requested : runs[0]?.id
-  const view = selected ? await getRunView(selected) : null
+  const [view, models] = await Promise.all([
+    selected ? getRunView(selected) : null,
+    listModels(),
+  ])
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
@@ -76,6 +87,15 @@ export default async function ArenaPage({
           AI traders on live Bitcoin, paper money
         </span>
       </header>
+
+      <details className="group rounded-xl border" open={!view}>
+        <summary className="cursor-pointer px-6 py-4 font-semibold select-none">
+          New run
+        </summary>
+        <div className="px-6 pb-6">
+          <NewRunForm models={models} intervals={INTERVALS} />
+        </div>
+      </details>
 
       {view ? <RunPanel view={view} runs={runs} /> : <NoRun />}
     </div>
@@ -91,7 +111,7 @@ function NoRun() {
         </EmptyMedia>
         <EmptyTitle>No run yet</EmptyTitle>
         <EmptyDescription>
-          Start one: <code className="font-mono">pnpm arena --mode live</code>
+          Set the parameters above and start one.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
@@ -117,8 +137,8 @@ function RunPanel({
 
   return (
     <>
-      {run.status === "running" && (
-        <AutoRefresh seconds={run.mode === "live" ? 15 : 3} />
+      {(run.status === "running" || run.status === "paused") && (
+        <AutoRefresh seconds={run.mode === "live" ? 5 : 3} />
       )}
 
       <nav className="flex flex-wrap items-center gap-2">
@@ -130,9 +150,24 @@ function RunPanel({
           >
             {r.name}
             {r.status === "running" && " ●"}
+            {r.status === "paused" && " ❚❚"}
           </Link>
         ))}
       </nav>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="font-semibold">{run.name}</h2>
+          {run.status === "running" && !run.workerAlive && (
+            <Badge variant="destructive">worker offline</Badge>
+          )}
+        </div>
+        <RunControls
+          runId={run.id}
+          status={run.status}
+          workerAlive={run.workerAlive}
+        />
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-4">
         <Stat label="Status" value={STATUS[run.status]} />
@@ -145,7 +180,12 @@ function RunPanel({
           value={pct(market)}
           className={tone(market)}
         />
-        <Stat label="Ticks" value={String(price.length)} />
+        <Stat
+          label="Ticks"
+          value={
+            run.ticks ? `${price.length} / ${run.ticks}` : String(price.length)
+          }
+        />
       </div>
 
       <Card>

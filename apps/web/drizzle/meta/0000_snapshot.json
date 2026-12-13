@@ -88,12 +88,8 @@
           "name": "arena_agents_run_id_arena_runs_id_fk",
           "tableFrom": "arena_agents",
           "tableTo": "arena_runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -244,12 +240,8 @@
           "name": "arena_decisions_run_id_arena_runs_id_fk",
           "tableFrom": "arena_decisions",
           "tableTo": "arena_runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -257,12 +249,8 @@
           "name": "arena_decisions_agent_id_arena_agents_id_fk",
           "tableFrom": "arena_decisions",
           "tableTo": "arena_agents",
-          "columnsFrom": [
-            "agent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["agent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -432,12 +420,8 @@
           "name": "arena_ticks_run_id_arena_runs_id_fk",
           "tableFrom": "arena_ticks",
           "tableTo": "arena_runs",
-          "columnsFrom": [
-            "run_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["run_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
