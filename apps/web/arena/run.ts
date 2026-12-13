@@ -10,6 +10,8 @@ import { createRun } from "./setup"
 // Run from apps/web:
 //   pnpm arena --mode live                      new live run, until stopped
 //   pnpm arena --mode replay --ticks 120        new replay of the last 120 candles
+//   pnpm arena --mode replay --interval 1h --ticks 300 --end 2026-11-20T00:00Z --seed 7
+//                                               a fixed window with fixed dice
 //   pnpm arena --run <id>                       resume an existing run
 // Ctrl-C pauses the run: resume it from the page or with --run.
 
@@ -23,6 +25,8 @@ const { values: args } = parseArgs({
     cash: { type: "string", default: "10000" },
     fee: { type: "string", default: "0.001" },
     name: { type: "string" },
+    end: { type: "string" },
+    seed: { type: "string" },
   },
 })
 
@@ -40,6 +44,8 @@ async function main() {
         .filter(Boolean),
       startingCash: args.cash,
       feeRate: args.fee,
+      end: args.end,
+      seed: args.seed,
     })
     runId = await createRun(params)
   } else {

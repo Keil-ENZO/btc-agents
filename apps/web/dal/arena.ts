@@ -59,6 +59,9 @@ export type RunView = {
     startingCash: number
     feeRate: number
     ticks: number | null
+    seed: number
+    /** Replay only: close of the window's last candle, ISO. */
+    replayEnd: string | null
   }
   price: { seq: number; at: string; price: number }[]
   agents: AgentRow[]
@@ -151,6 +154,8 @@ export async function getRunView(id: string): Promise<RunView | null> {
       startingCash: run.startingCash,
       feeRate: run.feeRate,
       ticks: run.ticks,
+      seed: run.seed,
+      replayEnd: run.replayEnd?.toISOString() ?? null,
     },
     price: ticks.map((tick) => ({
       seq: tick.seq,

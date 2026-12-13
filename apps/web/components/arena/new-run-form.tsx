@@ -83,6 +83,14 @@ export function NewRunForm({
             defaultValue={0.1}
           />
         </Field>
+        {mode === "replay" && (
+          <Field label="Window ends (Paris time)" className="lg:col-span-2">
+            <Input name="end" type="datetime-local" />
+          </Field>
+        )}
+        <Field label="Random seed">
+          <Input name="seed" type="number" min={0} placeholder="drawn" />
+        </Field>
       </div>
 
       <fieldset className="flex flex-col gap-2">

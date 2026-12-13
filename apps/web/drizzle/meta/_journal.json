@@ -15,6 +15,13 @@
       "when": 1797152670369,
       "tag": "0001_mature_agent_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797154683301,
+      "tag": "0002_daily_anthem",
+      "breakpoints": true
     }
   ]
 }

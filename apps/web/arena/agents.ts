@@ -32,11 +32,27 @@ export type AgentSpec =
   | { kind: "hold"; name: string }
   | { kind: "llm"; name: string; model: string; profile: "naked" | "skilled" }
 
-/** Coin flip trader: the floor every other agent must beat. */
-export function randomAgent(name: string, random = Math.random): Agent {
+/** Deterministic PRNG (mulberry32): the same seed gives the same sequence. */
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * Coin flip trader: the floor every other agent must beat. Seeded per tick,
+ * so a run replays the same dice whatever pauses and resumes happened.
+ */
+export function randomAgent(name: string, seed: number): Agent {
   return {
     name,
-    async decide() {
+    async decide({ seq }) {
+      const random = mulberry32(Math.imul(seed, 1_000_003) + seq)
       const roll = random()
       const fraction = 0.1 + random() * 0.4
       if (roll < 1 / 3) return { action: "buy", fraction, reason: "dice" }
@@ -157,10 +173,14 @@ export function llmAgent(
   }
 }
 
-export function buildAgent(spec: AgentSpec, ollamaUrl: string): Agent {
+export function buildAgent(
+  spec: AgentSpec,
+  ollamaUrl: string,
+  seed: number
+): Agent {
   switch (spec.kind) {
     case "random":
-      return randomAgent(spec.name)
+      return randomAgent(spec.name, seed)
     case "hold":
       return holdAgent(spec.name)
     case "llm":

@@ -21,10 +21,12 @@ export function specs(models: string[]): AgentSpec[] {
 export async function createRun(params: RunParams): Promise<string> {
   let replayEnd: Date | null = null
   if (params.mode === "replay") {
+    const end = params.end?.getTime() ?? Date.now()
     const [last] = closedOnly(
-      await fetchCandles(SYMBOL, params.interval, 2)
+      await fetchCandles(SYMBOL, params.interval, 2, end),
+      end + 1
     ).slice(-1)
-    if (!last) throw new Error("binance: no closed candle")
+    if (!last) throw new Error("binance: no closed candle before the end date")
     replayEnd = new Date(last.closeTime)
   }
   const stamp = new Date().toLocaleString("fr-FR", {
@@ -45,6 +47,7 @@ export async function createRun(params: RunParams): Promise<string> {
         feeRate: params.feeRate,
         ticks: params.ticks ?? null,
         replayEnd,
+        seed: params.seed ?? Math.floor(Math.random() * 2_147_483_647),
       })
       .returning({ id: arenaRuns.id })
     if (!run) throw new Error("run not created")
