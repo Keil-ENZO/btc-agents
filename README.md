@@ -15,11 +15,17 @@ LLMs run on the local Ollama (`localhost:11434`). Prices come from Binance publi
 ## Run
 
 ```sh
-pnpm install
-cp apps/web/.env.example apps/web/.env
-pnpm bootstrap                             # Postgres on 5433, migrations
-pnpm dev                                   # http://localhost:3020
+docker compose up -d --build               # Postgres + the app, http://<host>:3020
 ```
+
+The app container uses the host network: it reaches Ollama on `localhost:11434` and serves
+port 3020 on every interface (Tailscale included). It restarts with the machine, migrates on
+start, and restarts the workers of runs left running. Worker logs live in the `worker-logs`
+volume: `docker exec btc-agents-web ls logs`.
+
+After a code change: `docker compose up -d --build web`. To develop with hot reload instead,
+stop the `web` container, then `pnpm install && pnpm dev` (needs `apps/web/.env`, see
+`.env.example`).
 
 Open the page, set the parameters under **New run** and start it. Each run has
 **Pause**, **Resume**, **Stop** and **Delete**. Random and Buy & hold always trade as baselines;
@@ -30,12 +36,12 @@ Postgres is the control: the worker reads it every second, and an advisory lock 
 worker per run. Portfolios and the tick counter live in the database, so a paused or stopped
 run resumes where it was.
 
-The same from a terminal:
+The same from a terminal, inside the container:
 
 ```sh
-pnpm arena --mode live                     # new live run, until stopped; Ctrl-C pauses it
-pnpm arena --mode replay --ticks 120       # replay of the last 120 candles
-pnpm arena --run <id>                      # resume a run
+docker exec -it btc-agents-web node --import tsx arena/run.ts --mode live              # until stopped; Ctrl-C pauses it
+docker exec -it btc-agents-web node --import tsx arena/run.ts --mode replay --ticks 120
+docker exec -it btc-agents-web node --import tsx arena/run.ts --run <id>               # resume a run
 ```
 
 Options: `--interval 5m`, `--models a,b`, `--cash 10000`, `--fee 0.001`, `--name`.
