@@ -22,11 +22,18 @@ export const arenaRuns = pgTable(
     mode: text("mode", { enum: ["live", "replay"] }).notNull(),
     symbol: text("symbol").notNull().default("BTCUSDT"),
     interval: text("interval").notNull().default("1m"),
-    status: text("status", { enum: ["running", "done", "failed"] })
+    /** Set by the page or the CLI; the worker reads it every second. */
+    status: text("status", { enum: ["running", "paused", "done", "failed"] })
       .notNull()
       .default("running"),
     startingCash: doublePrecision("starting_cash").notNull(),
     feeRate: doublePrecision("fee_rate").notNull(),
+    /** Tick budget; null means until stopped (live only). */
+    ticks: integer("ticks"),
+    /** Replay only: close time of the last candle, fixed at creation so a resume replays the same series. */
+    replayEnd: timestamp("replay_end"),
+    /** Last sign of life of the worker driving the run. */
+    heartbeatAt: timestamp("heartbeat_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

@@ -21,16 +21,25 @@ pnpm bootstrap                             # Postgres on 5433, migrations
 pnpm dev                                   # http://localhost:3020
 ```
 
-Then, in another terminal:
+Open the page, set the parameters under **New run** and start it. Each run has
+**Pause**, **Resume**, **Stop** and **Delete**. Random and Buy & hold always trade as baselines;
+each checked Ollama model adds a naked and a skilled agent.
+
+The page starts a detached worker per run (`apps/web/logs/<run>.log`). The run status in
+Postgres is the control: the worker reads it every second, and an advisory lock keeps one
+worker per run. Portfolios and the tick counter live in the database, so a paused or stopped
+run resumes where it was.
+
+The same from a terminal:
 
 ```sh
-pnpm arena --mode live                     # one tick per closed candle, until Ctrl-C
-pnpm arena --mode replay --ticks 120       # last 120 candles, as fast as the agents answer
-pnpm arena --models nemotron-3.5-lightning,devstral-small-2:24b   # one naked + one skilled agent per model
+pnpm arena --mode live                     # new live run, until stopped; Ctrl-C pauses it
+pnpm arena --mode replay --ticks 120       # replay of the last 120 candles
+pnpm arena --run <id>                      # resume a run
 ```
 
-Options: `--interval 5m`, `--cash 10000`, `--fee 0.001`, `--name`, `--ollama <url>`.
-The page refreshes itself while a run is going.
+Options: `--interval 5m`, `--models a,b`, `--cash 10000`, `--fee 0.001`, `--name`.
+`OLLAMA_URL` overrides `http://localhost:11434`.
 
 ## Commands
 
