@@ -4,7 +4,8 @@ import path from "node:path"
 
 /**
  * Starts a detached worker driving `runId`, logging to logs/<runId>.log.
- * It outlives the request and the dev server's reloads.
+ * It outlives the request and the dev server's reloads, and inherits the
+ * server's environment (DATABASE_URL, OLLAMA_URL).
  */
 export function spawnWorker(runId: string): void {
   const cwd = process.cwd()
@@ -12,7 +13,7 @@ export function spawnWorker(runId: string): void {
   const log = openSync(path.join(cwd, "logs", `${runId}.log`), "a")
   const child = spawn(
     process.execPath,
-    ["--env-file=.env", "--import", "tsx", "arena/run.ts", "--run", runId],
+    ["--import", "tsx", "arena/run.ts", "--run", runId],
     { cwd, detached: true, stdio: ["ignore", log, log] }
   )
   child.unref()
