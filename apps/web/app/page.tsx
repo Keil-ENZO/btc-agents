@@ -40,6 +40,15 @@ const usd = (value: number) =>
     currency: "USD",
     maximumFractionDigits: 0,
   })
+const time = (iso: string) =>
+  new Date(iso).toLocaleString("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
 const pct = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`
 const tone = (value: number) =>
   value > 0
@@ -264,6 +273,7 @@ function RunPanel({
             <TableHeader>
               <TableRow>
                 <TableHead>#</TableHead>
+                <TableHead>Date</TableHead>
                 <TableHead>Agent</TableHead>
                 <TableHead>Action</TableHead>
                 <TableHead className="text-right">Price</TableHead>
@@ -275,6 +285,9 @@ function RunPanel({
               {decisions.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell className="tabular-nums">{d.seq}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">
+                    {time(d.at)}
+                  </TableCell>
                   <TableCell className="whitespace-nowrap">{d.agent}</TableCell>
                   <TableCell>
                     <Badge

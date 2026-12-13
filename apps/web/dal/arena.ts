@@ -38,6 +38,8 @@ export type AgentRow = {
 export type DecisionRow = {
   id: string
   seq: number
+  /** Market time of the tick the order filled at, ISO. */
+  at: string
   agent: string
   action: "buy" | "sell" | "hold"
   fraction: number
@@ -106,6 +108,7 @@ export async function getRunView(id: string): Promise<RunView | null> {
       .orderBy(asc(arenaDecisions.seq)),
   ])
   const lastPrice = ticks.at(-1)?.price ?? 0
+  const tickTimes = new Map(ticks.map((tick) => [tick.seq, tick.at]))
   const names = new Map(agents.map((agent) => [agent.id, agent.name]))
 
   const rows: AgentRow[] = agents.map((agent) => {
@@ -154,6 +157,7 @@ export async function getRunView(id: string): Promise<RunView | null> {
       .map((d) => ({
         id: d.id,
         seq: d.seq,
+        at: (tickTimes.get(d.seq) ?? d.createdAt).toISOString(),
         agent: names.get(d.agentId) ?? "?",
         action: d.action,
         fraction: d.fraction,
