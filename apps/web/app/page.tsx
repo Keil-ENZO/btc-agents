@@ -158,6 +158,12 @@ function RunPanel({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h2 className="font-semibold">{run.name}</h2>
+          <span className="text-xs text-muted-foreground">
+            {run.mode === "replay" && run.replayEnd
+              ? `window ${price[0] ? time(price[0].at) : "…"} → ${time(run.replayEnd)} · `
+              : ""}
+            seed {run.seed}
+          </span>
           {run.status === "running" && !run.workerAlive && (
             <Badge variant="destructive">worker offline</Badge>
           )}

@@ -50,3 +50,35 @@ describe("indicators", () => {
     expect(rsi(Array.from({ length: 20 }, (_, i) => i))).toBe(100)
   })
 })
+
+describe("parisToDate", async () => {
+  const { parisToDate } = await import("./paris-time")
+  it("applies winter and summer offsets", () => {
+    expect(parisToDate("2026-01-15T10:00")?.toISOString()).toBe(
+      "2026-01-15T09:00:00.000Z"
+    )
+    expect(parisToDate("2026-07-15T10:00")?.toISOString()).toBe(
+      "2026-07-15T08:00:00.000Z"
+    )
+    expect(parisToDate("nope")).toBeNull()
+  })
+})
+
+describe("randomAgent", async () => {
+  const { randomAgent } = await import("./agents")
+  const context = (seq: number) => ({
+    candles: [],
+    price: 1,
+    portfolio: { cash: 1, btc: 0 },
+    startingCash: 1,
+    feeRate: 0,
+    seq,
+  })
+  it("rolls the same dice for the same seed and tick", async () => {
+    const a = randomAgent("a", 7)
+    const b = randomAgent("b", 7)
+    for (const seq of [0, 5, 42]) {
+      expect(await a.decide(context(seq))).toEqual(await b.decide(context(seq)))
+    }
+  })
+})

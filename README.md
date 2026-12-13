@@ -44,7 +44,13 @@ docker exec -it btc-agents-web node --import tsx arena/run.ts --mode replay --ti
 docker exec -it btc-agents-web node --import tsx arena/run.ts --run <id>               # resume a run
 ```
 
-Options: `--interval 5m`, `--models a,b`, `--cash 10000`, `--fee 0.001`, `--name`.
+Options: `--interval 5m`, `--models a,b`, `--cash 10000`, `--fee 0.001`, `--name`,
+`--end 2026-11-20T00:00Z` (replay: the window ends at the last candle closed by then),
+`--seed 7` (the Random agent's dice; drawn and stored when omitted).
+
+A replay is reproducible: the same interval, tick count, end date and seed give the same
+prices and the same Random trades. Compare models on fixed windows, one model per run: two
+models in one run make Ollama swap them in VRAM at every tick.
 `OLLAMA_URL` overrides `http://localhost:11434`.
 
 ## Commands

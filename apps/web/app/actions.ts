@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { listModels, runParams } from "@/arena/params"
+import { parisToDate } from "@/arena/paris-time"
 import { createRun } from "@/arena/setup"
 import { spawnWorker } from "@/arena/spawn"
 import { db } from "@/db/client"
@@ -28,6 +29,10 @@ export async function startRun(
   if (unknown.length) return { error: `Unknown model: ${unknown.join(", ")}` }
 
   const ticks = String(form.get("ticks") ?? "").trim()
+  const endText = String(form.get("end") ?? "").trim()
+  const end = endText ? parisToDate(endText) : undefined
+  if (end === null) return { error: "end: not a date" }
+  const seed = String(form.get("seed") ?? "").trim()
   const parsed = runParams.safeParse({
     name: String(form.get("name") ?? "") || undefined,
     mode: form.get("mode"),
@@ -36,6 +41,8 @@ export async function startRun(
     models,
     startingCash: form.get("startingCash"),
     feeRate: Number(form.get("feePct")) / 100,
+    end: form.get("mode") === "replay" ? end : undefined,
+    seed: seed === "" ? undefined : seed,
   })
   if (!parsed.success) {
     const issue = parsed.error.issues[0]

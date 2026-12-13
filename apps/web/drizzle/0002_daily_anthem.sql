@@ -1,0 +1,1 @@
+ALTER TABLE "arena_runs" ADD COLUMN "seed" integer DEFAULT 0 NOT NULL;

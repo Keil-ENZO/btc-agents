@@ -148,7 +148,8 @@ async function drive(runId: string): Promise<void> {
             profile: row.profile as "naked" | "skilled",
           }
         : { kind: row.kind, name: row.name }) as AgentSpec,
-      OLLAMA_URL
+      OLLAMA_URL,
+      run.seed
     ),
   }))
 
@@ -168,7 +169,7 @@ async function drive(runId: string): Promise<void> {
     if (run.mode === "replay") {
       const end = run.replayEnd?.getTime() ?? Date.now()
       const candles = closedOnly(
-        await fetchCandles(run.symbol, run.interval, budget + WINDOW, end),
+        await fetchCandles(run.symbol, run.interval, budget + WINDOW - 1, end),
         end + 1
       )
       for (

@@ -16,6 +16,18 @@ export const runParams = z
     startingCash: z.coerce.number().min(100).max(10_000_000),
     /** Fee per trade as a fraction: 0.001 is 0.1%. */
     feeRate: z.coerce.number().min(0).max(0.05),
+    /** Replay only: the window ends at the last candle closed by this instant. Default: now. */
+    end: z.coerce.date().optional(),
+    /** Seed of the Random agent. Default: drawn at creation, stored with the run. */
+    seed: z.coerce.number().int().min(0).max(2_147_483_647).optional(),
+  })
+  .refine((p) => p.end === undefined || p.mode === "replay", {
+    message: "only a replay takes an end date",
+    path: ["end"],
+  })
+  .refine((p) => p.end === undefined || p.end.getTime() <= Date.now(), {
+    message: "the end date is in the future",
+    path: ["end"],
   })
   .refine((p) => p.mode === "live" || p.ticks !== undefined, {
     message: "a replay needs a tick count",
