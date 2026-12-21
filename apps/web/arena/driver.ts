@@ -76,7 +76,7 @@ async function playTick(
     const latencyMs = Date.now() - started
     const before = live.portfolio
     live.portfolio = applyOrder(before, decision, price, run.feeRate)
-    // An order that changed nothing (selling with no BTC, a 0% buy) is a hold.
+    // An order that changed nothing (no BTC to sell, under the minimum size) is a hold.
     if (live.portfolio === before)
       decision = { ...decision, action: "hold", fraction: 0 }
     const value = equity(live.portfolio, price)
