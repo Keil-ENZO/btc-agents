@@ -11,6 +11,7 @@ import { type Agent, type AgentSpec, buildAgent } from "./agents"
 import { type Candle, closedOnly, fetchCandles, intervalMs } from "./market"
 import { OLLAMA_URL } from "./params"
 import { applyOrder, equity, type Portfolio } from "./portfolio"
+import { untilOnline } from "./retry"
 
 // Drives one run from wherever it stands. The run's status in the database is
 // the control: `running` plays, `paused` waits, anything else ends the worker.
@@ -40,6 +41,15 @@ async function shouldPlay(runId: string): Promise<boolean> {
     if (status !== "paused") return false
     await sleep(1_000)
   }
+}
+
+/** Sleeps, checking the controls every second. False when the run was stopped. */
+async function sleepUntil(runId: string, wakeAt: number): Promise<boolean> {
+  while (Date.now() < wakeAt) {
+    if (!(await shouldPlay(runId))) return false
+    await sleep(1_000)
+  }
+  return true
 }
 
 async function playTick(
@@ -165,13 +175,16 @@ async function drive(runId: string): Promise<void> {
     `run ${run.id} (${run.mode}, ${agents.length} agents) from tick ${seq}`
   )
 
+  const wait = (ms: number) => sleepUntil(run.id, Date.now() + ms)
   try {
     if (run.mode === "replay") {
       const end = run.replayEnd?.getTime() ?? Date.now()
-      const candles = closedOnly(
-        await fetchCandles(run.symbol, run.interval, budget + WINDOW - 1, end),
-        end + 1
+      const fetched = await untilOnline(
+        () => fetchCandles(run.symbol, run.interval, budget + WINDOW - 1, end),
+        wait
       )
+      if (!fetched) return
+      const candles = closedOnly(fetched, end + 1)
       for (
         let i = WINDOW - 1 + seq;
         i < candles.length && seq < budget;
@@ -185,20 +198,19 @@ async function drive(runId: string): Promise<void> {
       let lastClose = lastTick?.at.getTime() ?? 0
       while (seq < budget) {
         if (!(await shouldPlay(run.id))) return
-        const window = closedOnly(
-          await fetchCandles(run.symbol, run.interval, WINDOW + 1)
-        ).slice(-WINDOW)
+        const fetched = await untilOnline(
+          () => fetchCandles(run.symbol, run.interval, WINDOW + 1),
+          wait
+        )
+        if (!fetched) return
+        const window = closedOnly(fetched).slice(-WINDOW)
         const last = window[window.length - 1]!
         if (last.closeTime > lastClose) {
           lastClose = last.closeTime
           await playTick(run, agents, window, seq++)
         }
-        // Sleep until just after the next candle closes, checking the controls every second.
-        const wakeAt = lastClose + step + 1_500
-        while (Date.now() < wakeAt) {
-          if (!(await shouldPlay(run.id))) return
-          await sleep(1_000)
-        }
+        // Until just after the next candle closes.
+        if (!(await sleepUntil(run.id, lastClose + step + 1_500))) return
       }
     }
     await db
