@@ -2,7 +2,12 @@ import { z } from "zod"
 
 import { change, ema, rsi, sma } from "./indicators"
 import type { Candle } from "./market"
-import { type Action, equity, type Portfolio } from "./portfolio"
+import {
+  type Action,
+  equity,
+  MIN_ORDER_USDT,
+  type Portfolio,
+} from "./portfolio"
 
 // The traders. Each one sees the same closed candles and its own portfolio,
 // and answers one order per tick.
@@ -96,7 +101,7 @@ Each tick you answer one order as JSON: {"action": "buy" | "sell" | "hold", "fra
 - buy: spend that fraction of your USDT cash on BTC.
 - sell: sell that fraction of your BTC.
 - hold: do nothing, fraction 0.
-Every trade pays a fee. Your goal is to end with more equity than you started with.
+Every trade pays a fee. Orders worth less than ${MIN_ORDER_USDT} USDT are ignored. Your goal is to end with more equity than you started with.
 Keep the reason to one short sentence.`
 
 const SKILLED_STRATEGY = `Strategy you follow:
