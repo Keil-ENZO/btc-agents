@@ -32,6 +32,8 @@ export const arenaRuns = pgTable(
     ticks: integer("ticks"),
     /** Replay only: close time of the last candle, fixed at creation so a resume replays the same series. */
     replayEnd: timestamp("replay_end"),
+    /** Live only: when the run stops by itself; null means until stopped. */
+    endsAt: timestamp("ends_at"),
     /** Seed of the Random agent's dice. */
     seed: integer("seed").notNull().default(0),
     /** Last sign of life of the worker driving the run. */

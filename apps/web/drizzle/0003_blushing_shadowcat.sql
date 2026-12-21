@@ -1,0 +1,1 @@
+ALTER TABLE "arena_runs" ADD COLUMN "ends_at" timestamp;

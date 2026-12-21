@@ -59,6 +59,7 @@ export type RunView = {
     startingCash: number
     feeRate: number
     ticks: number | null
+    endsAt: string | null
     seed: number
     /** Replay only: close of the window's last candle, ISO. */
     replayEnd: string | null
@@ -154,6 +155,7 @@ export async function getRunView(id: string): Promise<RunView | null> {
       startingCash: run.startingCash,
       feeRate: run.feeRate,
       ticks: run.ticks,
+      endsAt: run.endsAt?.toISOString() ?? null,
       seed: run.seed,
       replayEnd: run.replayEnd?.toISOString() ?? null,
     },

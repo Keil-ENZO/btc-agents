@@ -12,6 +12,8 @@ export const runParams = z
     interval: z.enum(INTERVALS),
     /** Replay: candles to play. Live: optional cap, empty means until stopped. */
     ticks: z.coerce.number().int().min(1).max(900).optional(),
+    /** Live only: the run stops by itself after that many hours. Empty means until stopped. */
+    hours: z.coerce.number().positive().max(720).optional(),
     models: z.array(z.string().trim().min(1).max(100)).max(6),
     startingCash: z.coerce.number().min(100).max(10_000_000),
     /** Fee per trade as a fraction: 0.001 is 0.1%. */
@@ -28,6 +30,10 @@ export const runParams = z
   .refine((p) => p.end === undefined || p.end.getTime() <= Date.now(), {
     message: "the end date is in the future",
     path: ["end"],
+  })
+  .refine((p) => p.hours === undefined || p.mode === "live", {
+    message: "only a live run takes a duration",
+    path: ["hours"],
   })
   .refine((p) => p.mode === "live" || p.ticks !== undefined, {
     message: "a replay needs a tick count",

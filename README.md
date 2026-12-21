@@ -28,7 +28,8 @@ stop the `web` container, then `pnpm install && pnpm dev` (needs `apps/web/.env`
 `.env.example`).
 
 Open the page, set the parameters under **New run** and start it. Each run has
-**Pause**, **Resume**, **Stop** and **Delete**. Random and Buy & hold always trade as baselines;
+**Pause**, **Resume**, **Stop** and **Delete**. A live run can take a **Duration**: it stops by itself at
+that time, pauses and restarts included; continued after that, it runs until stopped. Random and Buy & hold always trade as baselines;
 each checked Ollama model adds a naked and a skilled agent.
 
 The page starts a detached worker per run (`apps/web/logs/<run>.log`). The run status in
@@ -44,7 +45,7 @@ docker exec -it btc-agents-web node --import tsx arena/run.ts --mode replay --ti
 docker exec -it btc-agents-web node --import tsx arena/run.ts --run <id>               # resume a run
 ```
 
-Options: `--interval 5m`, `--models a,b`, `--cash 10000`, `--fee 0.001`, `--name`,
+Options: `--hours 24` (live: stops by itself), `--interval 5m`, `--models a,b`, `--cash 10000`, `--fee 0.001`, `--name`,
 `--end 2026-11-20T00:00Z` (replay: the window ends at the last candle closed by then),
 `--seed 7` (the Random agent's dice; drawn and stored when omitted).
 

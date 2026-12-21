@@ -7,7 +7,7 @@ import { z } from "zod"
 
 import { listModels, runParams } from "@/arena/params"
 import { parisToDate } from "@/arena/paris-time"
-import { createRun } from "@/arena/setup"
+import { createRun, reopenRun } from "@/arena/setup"
 import { spawnWorker } from "@/arena/spawn"
 import { db } from "@/db/client"
 import { arenaRuns } from "@/db/schema"
@@ -32,12 +32,14 @@ export async function startRun(
   const endText = String(form.get("end") ?? "").trim()
   const end = endText ? parisToDate(endText) : undefined
   if (end === null) return { error: "end: not a date" }
+  const hours = String(form.get("hours") ?? "").trim()
   const seed = String(form.get("seed") ?? "").trim()
   const parsed = runParams.safeParse({
     name: String(form.get("name") ?? "") || undefined,
     mode: form.get("mode"),
     interval: form.get("interval"),
     ticks: ticks === "" ? undefined : ticks,
+    hours: hours === "" ? undefined : hours,
     models,
     startingCash: form.get("startingCash"),
     feeRate: Number(form.get("feePct")) / 100,
@@ -59,15 +61,10 @@ export async function startRun(
   redirect(`/?run=${runId}`)
 }
 
-async function setStatus(runId: string, status: "running" | "paused" | "done") {
-  if (!id.safeParse(runId).success) return null
-  const [run] = await db
-    .update(arenaRuns)
-    .set({ status })
-    .where(eq(arenaRuns.id, runId))
-    .returning()
+async function setStatus(runId: string, status: "paused" | "done") {
+  if (!id.safeParse(runId).success) return
+  await db.update(arenaRuns).set({ status }).where(eq(arenaRuns.id, runId))
   revalidatePath("/")
-  return run ?? null
 }
 
 export async function pauseRun(runId: string) {
@@ -79,7 +76,9 @@ export async function pauseRun(runId: string) {
  * still alive, the new one finds the run's lock taken and exits at once.
  */
 export async function resumeRun(runId: string) {
-  const run = await setStatus(runId, "running")
+  if (!id.safeParse(runId).success) return
+  const run = await reopenRun(runId)
+  revalidatePath("/")
   if (run) spawnWorker(runId)
 }
 

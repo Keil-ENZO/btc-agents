@@ -1,3 +1,5 @@
+import { and, eq, lte, ne } from "drizzle-orm"
+
 import { db } from "../db/client"
 import { arenaAgents, arenaRuns } from "../db/schema"
 import type { AgentSpec } from "./agents"
@@ -46,6 +48,9 @@ export async function createRun(params: RunParams): Promise<string> {
         startingCash: params.startingCash,
         feeRate: params.feeRate,
         ticks: params.ticks ?? null,
+        endsAt: params.hours
+          ? new Date(Date.now() + params.hours * 3_600_000)
+          : null,
         replayEnd,
         seed: params.seed ?? Math.floor(Math.random() * 2_147_483_647),
       })
@@ -64,4 +69,27 @@ export async function createRun(params: RunParams): Promise<string> {
     )
     return run.id
   })
+}
+
+/**
+ * Sets a run back to running. One continued past its end time then plays until
+ * stopped. A run still marked running keeps its end: its worker was only restarted.
+ */
+export async function reopenRun(runId: string) {
+  await db
+    .update(arenaRuns)
+    .set({ endsAt: null })
+    .where(
+      and(
+        eq(arenaRuns.id, runId),
+        ne(arenaRuns.status, "running"),
+        lte(arenaRuns.endsAt, new Date())
+      )
+    )
+  const [run] = await db
+    .update(arenaRuns)
+    .set({ status: "running" })
+    .where(eq(arenaRuns.id, runId))
+    .returning()
+  return run ?? null
 }

@@ -11,6 +11,9 @@ import { startRun, type StartState } from "@/app/actions"
 const SELECT =
   "border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs"
 
+/** Hours a live run may last before it stops by itself. */
+const DURATIONS = [1, 4, 8, 12, 24, 48]
+
 /** The parameters of a new run. Random and Buy & hold always join as baselines. */
 export function NewRunForm({
   models,
@@ -53,17 +56,29 @@ export function NewRunForm({
             ))}
           </select>
         </Field>
-        <Field label={mode === "replay" ? "Ticks" : "Max ticks"}>
-          <Input
-            name="ticks"
-            type="number"
-            min={1}
-            max={900}
-            placeholder={mode === "replay" ? "120" : "until stopped"}
-            defaultValue={mode === "replay" ? 120 : undefined}
-            key={mode}
-          />
-        </Field>
+        {mode === "replay" ? (
+          <Field label="Ticks">
+            <Input
+              name="ticks"
+              type="number"
+              min={1}
+              max={900}
+              placeholder="120"
+              defaultValue={120}
+            />
+          </Field>
+        ) : (
+          <Field label="Duration">
+            <select name="hours" className={SELECT} defaultValue="">
+              <option value="">Until stopped</option>
+              {DURATIONS.map((hours) => (
+                <option key={hours} value={hours}>
+                  {hours} h
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Starting cash ($)">
           <Input
             name="startingCash"
