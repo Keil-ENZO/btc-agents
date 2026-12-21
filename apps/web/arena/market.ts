@@ -23,6 +23,9 @@ type RawKline = [
   ...unknown[],
 ]
 
+/** Binance refused the request itself: trying again would not help. */
+export class BadRequestError extends Error {}
+
 /** The last `limit` candles (max 1000), closing before `endTime` when given. */
 export async function fetchCandles(
   symbol: string,
@@ -38,7 +41,13 @@ export async function fetchCandles(
 
   const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
   if (!response.ok) {
-    throw new Error(`binance: ${response.status} ${await response.text()}`)
+    const message = `binance: ${response.status} ${await response.text()}`
+    // 429 and 418 are rate limits: they pass.
+    const refused =
+      response.status < 500 &&
+      response.status !== 429 &&
+      response.status !== 418
+    throw refused ? new BadRequestError(message) : new Error(message)
   }
   const rows = (await response.json()) as RawKline[]
   return rows.map(([openTime, open, high, low, close, volume, closeTime]) => ({
