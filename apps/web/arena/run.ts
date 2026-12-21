@@ -5,10 +5,11 @@ import { db, pool } from "../db/client"
 import { arenaRuns } from "../db/schema"
 import { driveRun } from "./driver"
 import { runParams } from "./params"
-import { createRun } from "./setup"
+import { createRun, reopenRun } from "./setup"
 
 // Run from apps/web:
 //   pnpm arena --mode live                      new live run, until stopped
+//   pnpm arena --mode live --hours 24           new live run, stops by itself after 24 h
 //   pnpm arena --mode replay --ticks 120        new replay of the last 120 candles
 //   pnpm arena --mode replay --interval 1h --ticks 300 --end 2026-11-20T00:00Z --seed 7
 //                                               a fixed window with fixed dice
@@ -20,6 +21,7 @@ const { values: args } = parseArgs({
     run: { type: "string" },
     mode: { type: "string", default: "replay" },
     ticks: { type: "string" },
+    hours: { type: "string" },
     interval: { type: "string", default: "1m" },
     models: { type: "string", default: "nemotron-3.5-lightning" },
     cash: { type: "string", default: "10000" },
@@ -38,6 +40,7 @@ async function main() {
       mode: args.mode,
       interval: args.interval,
       ticks: args.ticks ?? (args.mode === "replay" ? 120 : undefined),
+      hours: args.hours,
       models: args
         .models!.split(",")
         .map((m) => m.trim())
@@ -49,10 +52,7 @@ async function main() {
     })
     runId = await createRun(params)
   } else {
-    await db
-      .update(arenaRuns)
-      .set({ status: "running" })
-      .where(eq(arenaRuns.id, runId))
+    await reopenRun(runId)
   }
 
   const id = runId

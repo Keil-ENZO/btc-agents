@@ -162,6 +162,7 @@ function RunPanel({
             {run.mode === "replay" && run.replayEnd
               ? `window ${price[0] ? time(price[0].at) : "…"} → ${time(run.replayEnd)} · `
               : ""}
+            {run.endsAt ? `ends ${time(run.endsAt)} · ` : ""}
             seed {run.seed}
           </span>
           {run.status === "running" && !run.workerAlive && (

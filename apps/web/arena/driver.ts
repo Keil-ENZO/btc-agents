@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm"
+import { and, asc, desc, eq, inArray } from "drizzle-orm"
 
 import { db, pool } from "../db/client"
 import {
@@ -24,21 +24,39 @@ type LiveAgent = { id: string; agent: Agent; portfolio: Portfolio }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function readStatus(runId: string): Promise<Run["status"] | null> {
+async function readControls(
+  runId: string
+): Promise<Pick<Run, "status" | "endsAt"> | null> {
   const [row] = await db
     .update(arenaRuns)
     .set({ heartbeatAt: new Date() })
     .where(eq(arenaRuns.id, runId))
-    .returning({ status: arenaRuns.status })
-  return row?.status ?? null
+    .returning({ status: arenaRuns.status, endsAt: arenaRuns.endsAt })
+  return row ?? null
 }
 
-/** Waits while paused. True when the run should keep playing. */
+/**
+ * Waits while paused. True when the run should keep playing. A run past its end
+ * time is marked done, paused or not.
+ */
 async function shouldPlay(runId: string): Promise<boolean> {
   for (;;) {
-    const status = await readStatus(runId)
-    if (status === "running") return true
-    if (status !== "paused") return false
+    const run = await readControls(runId)
+    if (run?.status !== "running" && run?.status !== "paused") return false
+    if (run.endsAt && run.endsAt.getTime() <= Date.now()) {
+      await db
+        .update(arenaRuns)
+        .set({ status: "done" })
+        .where(
+          and(
+            eq(arenaRuns.id, runId),
+            inArray(arenaRuns.status, ["running", "paused"])
+          )
+        )
+      console.log("run done: end time reached")
+      return false
+    }
+    if (run.status === "running") return true
     await sleep(1_000)
   }
 }
